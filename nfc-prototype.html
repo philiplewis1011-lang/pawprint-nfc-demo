@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PAWPRINT · Smart NFC Pet ID &amp; Living Memorial</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --surface: #ffffff;
+      --ink: #1f1d1a;
+      --muted: #6e675f;
+      --accent: #c86d46;
+      --accent-soft: #f7e9e1;
+      --gold: #b89146;
+      --gold-soft: #f7f1e3;
+      --danger: #b9382c;
+      --danger-soft: #fdecea;
+      --ok: #266b4e;
+      --ok-soft: #e6f4ee;
+      --border: #e8e1d7;
+      --radius: 20px;
+      --shadow: 0 12px 32px rgba(31, 29, 26, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #efe9df 0%, #f8f5f0 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 12px 48px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 430px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nfc-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(38, 107, 78, 0.18);
+    }
+    .pill-group {
+      display: inline-flex;
+      background: #e9e2d8;
+      padding: 3px;
+      border-radius: 999px;
+      gap: 2px;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pill-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mode-tab {
+      border: 1.5px solid var(--border);
+      background: rgba(255,255,255,0.72);
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+    .mode-tab.active {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(200, 109, 70, 0.14);
+    }
+    .mode-tab.memorial.active {
+      border-color: var(--gold);
+      box-shadow: 0 6px 18px rgba(184, 145, 70, 0.16);
+    }
+    .mode-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .mode-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .hero {
+      position: relative;
+      padding: 24px 20px 20px;
+      text-align: center;
+      background: linear-gradient(160deg, #fff9f3 0%, #f5ece1 100%);
+    }
+    .hero.memorial {
+      background: linear-gradient(160deg, #fdfaf2 0%, #f1e6d2 100%);
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .badge-safety { background: var(--danger-soft); color: var(--danger); }
+    .badge-memorial { background: var(--gold-soft); color: #8c6922; }
+    .avatar-ring {
+      width: 112px; height: 112px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, #d88a62, #e9c99b);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    .avatar-inner {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+    }
+    .pet-name {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .pet-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .body { padding: 18px 20px 22px; }
+
+    .alert-box {
+      background: var(--danger-soft);
+      border: 1px solid #f6cdc8;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .alert-title {
+      font-size: 12px; font-weight: 700; color: var(--danger);
+      margin-bottom: 4px;
+    }
+    .alert-text { font-size: 13px; line-height: 1.5; color: #5b231e; }
+
+    .cta-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--ink); color: #fff; }
+    .btn-soft { background: var(--gold-soft); color: #7a5a18; border: 1px solid #e5d2a8; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .info-cell {
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .info-label { font-size: 11px; color: var(--muted); }
+    .info-val { font-size: 13px; font-weight: 700; margin-top: 3px; }
+
+    .quote-box {
+      background: #faf6ee;
+      border-left: 3px solid var(--gold);
+      border-radius: 0 12px 12px 0;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #463d30;
+      margin-bottom: 16px;
+      font-style: italic;
+    }
+    .video-card {
+      background: linear-gradient(135deg, #2d261f 0%, #4b3d2f 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 22px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+    .play-circle {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: 1.5px solid rgba(255,255,255,0.65);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px; font-size: 18px;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .photo-tile {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #f3eadc, #e5d6be);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 26px;
+      border: 1px solid var(--border);
+    }
+    .photo-cap { font-size: 10px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+
+    .candle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .toast {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="topbar">
+      <div class="brand"><span class="nfc-dot"></span> PAWPRINT · NFC</div>
+      <div class="pill-group" role="group" aria-label="Language">
+        <button class="pill-btn active" id="lang-en" onclick="setLang('en')">English</button>
+        <button class="pill-btn" id="lang-zh" onclick="setLang('zh')">中文版</button>
+      </div>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-tab active" id="tab-safety" onclick="setMode('safety')">
+        <div class="mode-title" data-i18n="tabSafetyTitle">Smart ID · Rescue</div>
+        <div class="mode-sub" data-i18n="tabSafetySub">Tap tag to bring me home</div>
+      </button>
+      <button class="mode-tab memorial" id="tab-memorial" onclick="setMode('memorial')">
+        <div class="mode-title" data-i18n="tabMemTitle">Rainbow Bridge</div>
+        <div class="mode-sub" data-i18n="tabMemSub">Tap pendant for memories</div>
+      </button>
+    </div>
+
+    <!-- MODE A: SMART PET RESCUE CARD -->
+    <section class="card" id="view-safety">
+      <div class="hero">
+        <div class="status-badge badge-safety" data-i18n="safetyBadge">● LOST PET RESCUE CARD · REWARD $200</div>
+        <div class="avatar-ring"><div class="avatar-inner">🐶</div></div>
+        <div class="pet-name" data-i18n="petNameSafety">Milo</div>
+        <div class="pet-meta" data-i18n="petMetaSafety">Bichon Frise · 3 yrs · Friendly &amp; Microchipped</div>
+      </div>
+
+      <div class="body">
+        <div class="alert-box">
+          <div class="alert-title" data-i18n="medTitle">⚠ IMPORTANT MEDICAL &amp; CARE NOTE</div>
+          <div class="alert-text" data-i18n="medText">Allergic to chicken. Takes heart medication every evening. Very gentle—please hold me safely and tap below to reach my family.</div>
+        </div>
+
+        <div class="cta-stack">
+          <a class="btn btn-primary" href="tel:+15550192834" data-i18n="btnCall">📞 Call Owner Immediately</a>
+          <button class="btn btn-secondary" onclick="sendLocation()" data-i18n="btnGPS">📍 Share My GPS Location to Owner</button>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-cell">
+            <div class="info-label" data-i18n="lblOwner">Owner</div>
+            <div class="info-val" data-i18n="valOwner">Sarah Miller</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-label" data-i18n="lblCity">Home Area</div>
+            <div class="info-val" data-i18n="valCity">Austin, TX</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-label" data-i18n="lblBackup">Backup Contact</div>
+            <div class="info-val" data-i18n="valBackup">David · +1 555-0148</div>
+          </div>
+          <div class="info-cell">
+            <div class="info-label" data-i18n="lblVet">Vet Clinic</div>
+            <div class="info-val" data-i18n="valVet">Oakwood Pet Care</div>
+          </div>
+        </div>
+
+        <div class="toast" id="gps-toast"></div>
+      </div>
+    </section>
+
+    <!-- MODE B: RAINBOW BRIDGE MEMORIAL -->
+    <section class="card hidden" id="view-memorial">
+      <div class="hero memorial">
+        <div class="status-badge badge-memorial" data-i18n="memBadge">✦ FOREVER IN OUR HEARTS · 2013 – 2026</div>
+        <div class="avatar-ring"><div class="avatar-inner">🐾</div></div>
+        <div class="pet-name" data-i18n="petNameMem">Bella</div>
+        <div class="pet-meta" data-i18n="petMetaMem">Golden Retriever · 13 Years of Pure Love</div>
+      </div>
+
+      <div class="body">
+        <div class="quote-box" data-i18n="memQuote">
+          “Whenever the rainbow hits the wall, I know you are visiting me. Thank you for 13 unforgettable years of wagging tails and warm mornings.”
+        </div>
+
+        <div class="video-card" onclick="playMemory()">
+          <div class="play-circle">▶</div>
+          <div style="font-weight:700;font-size:14px;" data-i18n="vidTitle">Play Bella’s Favorite Moments (01:24)</div>
+          <div style="font-size:11.5px;opacity:0.8;margin-top:4px;" data-i18n="vidSub">Voice note + 12 video clips · Tap to relive</div>
+        </div>
+
+        <div class="gallery">
+          <div class="photo-tile">🏖️<span class="photo-cap" data-i18n="gal1">Beach Day</span></div>
+          <div class="photo-tile">🎂<span class="photo-cap" data-i18n="gal2">10th B-Day</span></div>
+          <div class="photo-tile">🌅<span class="photo-cap" data-i18n="gal3">Last Sunset</span></div>
+        </div>
+
+        <div class="candle-bar">
+          <div>
+            <div style="font-size:13px;font-weight:700;" data-i18n="candleTitle">Light a Candle for Bella</div>
+            <div style="font-size:11.5px;color:var(--muted);" id="candle-count">128 candles lit</div>
+          </div>
+          <button class="btn btn-soft" style="width:auto;padding:9px 14px;font-size:13px;" onclick="lightCandle()" data-i18n="btnCandle">🕯 Light</button>
+        </div>
+
+        <div class="toast" id="mem-toast"></div>
+      </div>
+    </section>
+
+    <div class="footer-note" data-i18n="footerNote">
+      No app required · Powered by Passive NFC (No battery) · Instant cloud updates anytime
+    </div>
+  </div>
+
+  <script>
+    let currentLang = 'en';
+    let candles = 128;
+
+    const dict = {
+      en: {
+        tabSafetyTitle: 'Smart ID · Rescue',
+        tabSafetySub: 'Tap tag to bring me home',
+        tabMemTitle: 'Rainbow Bridge',
+        tabMemSub: 'Tap pendant for memories',
+        safetyBadge: '● LOST PET RESCUE CARD · REWARD $200',
+        petNameSafety: 'Milo',
+        petMetaSafety: 'Bichon Frise · 3 yrs · Friendly & Microchipped',
+        medTitle: '⚠ IMPORTANT MEDICAL & CARE NOTE',
+        medText: 'Allergic to chicken. Takes heart medication every evening. Very gentle—please hold me safely and tap below to reach my family.',
+        btnCall: '📞 Call Owner Immediately',
+        btnGPS: '📍 Share My GPS Location to Owner',
+        lblOwner: 'Owner', valOwner: 'Sarah Miller',
+        lblCity: 'Home Area', valCity: 'Austin, TX',
+        lblBackup: 'Backup Contact', valBackup: 'David · +1 555-0148',
+        lblVet: 'Vet Clinic', valVet: 'Oakwood Pet Care',
+        memBadge: '✦ FOREVER IN OUR HEARTS · 2013 – 2026',
+        petNameMem: 'Bella',
+        petMetaMem: 'Golden Retriever · 13 Years of Pure Love',
+        memQuote: '“Whenever the rainbow hits the wall, I know you are visiting me. Thank you for 13 unforgettable years of wagging tails and warm mornings.”',
+        vidTitle: 'Play Bella’s Favorite Moments (01:24)',
+        vidSub: 'Voice note + 12 video clips · Tap to relive',
+        gal1: 'Beach Day', gal2: '10th B-Day', gal3: 'Last Sunset',
+        candleTitle: 'Light a Candle for Bella',
+        btnCandle: '🕯 Light',
+        footerNote: 'No app required · Powered by Passive NFC (No battery) · Instant cloud updates anytime',
+        gpsMsg: '✓ Demo: Location alert sent to owner via SMS & Email with Google Maps pin!',
+        vidMsg: '✓ Demo: Cloud video & voice montage plays right here in browser (no app needed).',
+        candleMsg: '🕯 Thank you. A warm candle has been lit for Bella.',
+        candleUnit: 'candles lit'
+      },
+      zh: {
+        tabSafetyTitle: '智能防丢 · 一碰回家',
+        tabSafetySub: '路人手机轻碰狗牌弹出',
+        tabMemTitle: '彩虹桥 · 云端纪念馆',
+        tabMemSub: '手机轻碰纪念项链弹出',
+        safetyBadge: '● 宠物防丢救援卡 · 酬谢 ¥1,000',
+        petNameSafety: '毛毛',
+        petMetaSafety: '比熊犬 · 3 岁 · 性格温顺 · 已打狂犬疫苗',
+        medTitle: '⚠ 重要喂养与健康提醒',
+        medText: '对鸡肉过敏，每晚需吃一次心脏药。很亲人不会咬人，好心人请先帮我留住它，点下方按钮直接联系家人！',
+        btnCall: '📞 一键拨打主人电话',
+        btnGPS: '📍 一键把当前定位发给主人',
+        lblOwner: '主人称呼', valOwner: '林小姐',
+        lblCity: '常住区域', valCity: '广东 · 广州天河',
+        lblBackup: '备用联系人', valBackup: '陈先生 · 138****8821',
+        lblVet: '常去医院', valVet: '瑞鹏宠物医院',
+        memBadge: '✦ 永远留在心里 · 2013 – 2026',
+        petNameMem: '豆豆',
+        petMetaMem: '金毛寻回犬 · 陪伴我们走过 13 年',
+        memQuote: '“每次阳光照在墙上出现彩虹，我就知道你又回来看我了。谢谢你用 13 年的摇尾巴，陪我度过每一个清晨。”',
+        vidTitle: '播放豆豆的珍藏回忆视频（01:24）',
+        vidSub: '含主人语音留言 + 12 段生前片段 · 点击重温',
+        gal1: '海边奔跑', gal2: '十岁生日', gal3: '最后一次散步',
+        candleTitle: '为豆豆点亮一支纪念蜡烛',
+        btnCandle: '🕯 点亮',
+        footerNote: '无需下载 App · 无源防水 NFC 芯片（无电池）· 主人后台随时修改电话与照片',
+        gpsMsg: '✓ 演示：已将当前精确位置与地图链接发送给主人微信/短信！',
+        vidMsg: '✓ 演示：客户上传的云端回忆视频和生前叫声将直接在这里播放。',
+        candleMsg: '🕯 已为豆豆点亮一支温暖的蜡烛。',
+        candleUnit: '支蜡烛已点亮'
+      }
+    };
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+      document.getElementById('lang-zh').classList.toggle('active', lang === 'zh');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[lang][key]) el.textContent = dict[lang][key];
+      });
+      updateCandleText();
+      document.getElementById('gps-toast').style.display = 'none';
+      document.getElementById('mem-toast').style.display = 'none';
+    }
+
+    function setMode(mode) {
+      const isSafety = mode === 'safety';
+      document.getElementById('tab-safety').classList.toggle('active', isSafety);
+      document.getElementById('tab-memorial').classList.toggle('active', !isSafety);
+      document.getElementById('view-safety').classList.toggle('hidden', !isSafety);
+      document.getElementById('view-memorial').classList.toggle('hidden', isSafety);
+    }
+
+    function updateCandleText() {
+      document.getElementById('candle-count').textContent = `${candles} ${dict[currentLang].candleUnit}`;
+    }
+
+    function sendLocation() {
+      const t = document.getElementById('gps-toast');
+      t.textContent = dict[currentLang].gpsMsg;
+      t.style.display = 'block';
+    }
+
+    function playMemory() {
+      const t = document.getElementById('mem-toast');
+      t.textContent = dict[currentLang].vidMsg;
+      t.style.display = 'block';
+    }
+
+    function lightCandle() {
+      candles += 1;
+      updateCandleText();
+      const t = document.getElementById('mem-toast');
+      t.textContent = dict[currentLang].candleMsg;
+      t.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
